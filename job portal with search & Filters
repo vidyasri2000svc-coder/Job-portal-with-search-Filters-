@@ -1,0 +1,156 @@
+import React, { useState, useMemo } from "react";
+
+// Mock Data representing Job Listings (Static/API format)
+const INITIAL_JOBS = [
+  {
+    id: 1,
+    title: "Frontend Engineer",
+    company: "TechCorp",
+    role: "Engineering",
+    location: "Remote",
+    type: "Full-time",
+    salary: "$90,000 - $110,000",
+    description: "We are looking for a React developer to build high-performance web applications. Experience with Tailwind CSS and state management is highly valued.",
+  },
+  {
+    id: 2,
+    title: "Data Analyst",
+    company: "FinData Inc.",
+    role: "Data Science",
+    location: "New York, NY",
+    type: "Full-time",
+    salary: "$85,000 - $100,000",
+    description: "Join our core data team to build analytics dashboards and drive business intelligence. Required skills: SQL, Python, and Tableau.",
+  },
+  {
+    id: 3,
+    title: "Product Designer",
+    company: "CreativeFlow",
+    role: "Design",
+    location: "San Francisco, CA",
+    type: "Contract",
+    salary: "$70 - $90 / hr",
+    description: "Looking for an end-to-end product designer capable of running user research sessions and designing beautiful interactive prototypes in Figma.",
+  },
+  {
+    id: 4,
+    title: "Backend Developer (Node.js)",
+    company: "CloudScale",
+    role: "Engineering",
+    location: "Remote",
+    type: "Full-time",
+    salary: "$110,000 - $130,000",
+    description: "Scale our microservices architecture using Node.js, Express, and PostgreSQL. Experience with Docker and AWS is a huge plus.",
+  },
+  {
+    id: 5,
+    title: "UX Researcher",
+    company: "CreativeFlow",
+    role: "Design",
+    location: "New York, NY",
+    type: "Part-time",
+    salary: "$50,000 - $65,000",
+    description: "Help us understand our users deeper. You will conduct interviews, map user journeys, and work closely with product managers.",
+  }
+];
+
+export default function JobPortal() {
+  // State variables
+  const [jobs] = useState(INITIAL_JOBS);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedRole, setSelectedRole] = useState("All");
+  const [selectedLocation, setSelectedLocation] = useState("All");
+  const [bookmarkedJobIds, setBookmarkedJobIds] = useState([]);
+  const [viewingJob, setViewingJob] = useState(null);
+  const [showBookmarksOnly, setShowBookmarksOnly] = useState(false);
+
+  // Extract unique filter categories dynamically from the data
+  const roles = useMemo(() => ["All", ...new Set(jobs.map((j) => j.role))], [jobs]);
+  const locations = useMemo(() => ["All", ...new Set(jobs.map((j) => j.location))], [jobs]);
+
+  // Handle Bookmarking toggles
+  const toggleBookmark = (id, e) => {
+    e.stopPropagation(); // Prevent opening details when clicking bookmark
+    setBookmarkedJobIds((prev) =>
+      prev.includes(id) ? prev.filter((jobId) => jobId !== id) : [...prev, id]
+    );
+  };
+
+  // Filtered and Searched Job Results
+  const filteredJobs = useMemo(() => {
+    return jobs.filter((job) => {
+      const matchesSearch =
+        job.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        job.company.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesRole = selectedRole === "All" || job.role === selectedRole;
+      const matchesLocation = selectedLocation === "All" || job.location === selectedLocation;
+      const matchesBookmarkFilter = !showBookmarksOnly || bookmarkedJobIds.includes(job.id);
+
+      return matchesSearch && matchesRole && matchesLocation && matchesBookmarkFilter;
+    });
+  }, [jobs, searchQuery, selectedRole, selectedLocation, bookmarkedJobIds, showBookmarksOnly]);
+
+  return (
+    <div style={styles.container}>
+      <header style={styles.header}>
+        <h1 style={styles.title}>Placement Cell Job Portal</h1>
+        <p style={styles.subtitle}>Explore opportunities, filter criteria, and bookmark your tracks.</p>
+      </header>
+
+      {/* Control Panel (Search, Filters, and Bookmark Toggle) */}
+      <div style={styles.filterSection}>
+        <input
+          type="text"
+          placeholder="Search by title or company..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          style={styles.input}
+        />
+
+        <select
+          value={selectedRole}
+          onChange={(e) => setSelectedRole(e.target.value)}
+          style={styles.select}
+        >
+          <option value="" disabled>Filter by Role</option>
+          {roles.map((role) => (
+            <option key={role} value={role}>{role} Roles</option>
+          ))}
+        </select>
+
+        <select
+          value={selectedLocation}
+          onChange={(e) => setSelectedLocation(e.target.value)}
+          style={styles.select}
+        >
+          <option value="" disabled>Filter by Location</option>
+          {locations.map((loc) => (
+            <option key={loc} value={loc}>{loc}</option>
+          ))}
+        </select>
+
+        <button
+          onClick={() => setShowBookmarksOnly(!showBookmarksOnly)}
+          style={{
+            ...styles.bookmarkToggleBtn,
+            backgroundColor: showBookmarksOnly ? "#4f46e5" : "#f3f4f6",
+            color: showBookmarksOnly ? "#ffffff" : "#1f2937",
+          }}
+        >
+          {showBookmarksOnly ? "★ Showing Saved Jobs" : "☆ Show Saved Only"} ({bookmarkedJobIds.length})
+        </button>
+      </div>
+
+      {/* Main Content Dashboard */}
+      <main style={styles.dashboard}>
+        {/* Job Listings List View */}
+        <section style={styles.listSection}>
+          <h2 style={styles.sectionTitle}>
+            Available Openings ({filteredJobs.length})
+          </h2>
+          {filteredJobs.length === 0 ? (
+            <div style={styles.noResults}>No job matches found. Try adjusting your criteria.</div>
+          ) : (
+            filteredJobs.map((job) => {
+              const isBookmarked = bookmarkedJobIds.includes(job.id);
+              return (
